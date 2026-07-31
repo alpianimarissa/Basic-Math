@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Matematika Interaktif</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0284c7',
+                            600: '#0369a1',
+                            700: '#075985',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom scrollbar and smooth transitions */
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            user-select: none;
+        }
+        .animate-bounce-short {
+            animation: bounce 0.4s ease infinite alternate;
+        }
+        .canvas-container {
+            touch-action: none;
+        }
+        /* Glassmorphism utility */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col justify-between selection:bg-brand-500 selection:text-white">
+
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-tr from-indigo-600 to-brand-500 text-white p-2.5 rounded-2xl shadow-md flex items-center justify-center">
+                    <i class="fa-solid fa-calculator text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight text-slate-900">MathGenius</h1>
+                    <p class="text-xs text-slate-500">Kuis Matematika Interaktif</p>
+                </div>
+            </div>
+
+            <!-- Stats badges -->
+            <div class="flex items-center gap-2 sm:gap-4">
+                <div class="flex items-center gap-1.5 bg-amber-50 text-amber-700 px-3 py-1.5 rounded-xl border border-amber-200 text-sm font-semibold">
+                    <i class="fa-solid fa-fire text-amber-500 animate-pulse"></i>
+                    <span id="streakCount">0</span>
+                    <span class="hidden sm:inline text-xs font-normal text-amber-600">Streak</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-xl border border-emerald-200 text-sm font-semibold">
+                    <i class="fa-solid fa-star text-emerald-500"></i>
+                    <span id="scoreDisplay">0</span>
+                    <span class="hidden sm:inline text-xs font-normal text-emerald-600">Poin</span>
+                </div>
+                <button id="toggleSoundBtn" class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-volume-high" id="soundIcon"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-6 w-full flex-1 flex flex-col justify-center">
+
+        <!-- SETUP SCREEN -->
+        <div id="setupScreen" class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-100 max-w-2xl mx-auto w-full transition-all duration-300">
+            <div class="text-center mb-8">
+                <span class="bg-brand-50 text-brand-600 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">Pengaturan Kuis</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">Pilih Mode & Operasi</h2>
+                <p class="text-slate-500 text-sm mt-1">Uji kemampuan matematika dasar hingga angka 100.000!</p>
+            </div>
+
+            <form id="quizConfigForm" onsubmit="event.preventDefault(); startQuiz();" class="space-y-6">
+                <!-- Operation Selector -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-3">Jenis Operasi Matematika</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="operation" value="add" class="peer sr-only" checked>
+                            <div class="peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 bg-slate-50 border border-slate-200 hover:border-indigo-300 p-3 rounded-2xl text-center transition flex flex-col items-center gap-1">
+                                <i class="fa-solid fa-plus text-lg"></i>
+                                <span class="text-xs font-bold">Tambah</span>
+                                <span class="text-[10px] opacity-75">&le; 100.000</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="operation" value="subtract" class="peer sr-only">
+                            <div class="peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 bg-slate-50 border border-slate-200 hover:border-indigo-300 p-3 rounded-2xl text-center transition flex flex-col items-center gap-1">
+                                <i class="fa-solid fa-minus text-lg"></i>
+                                <span class="text-xs font-bold">Kurang</span>
+                                <span class="text-[10px] opacity-75">&le; 100.000</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="operation" value="multiply" class="peer sr-only">
+                            <div class="peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 bg-slate-50 border border-slate-200 hover:border-indigo-300 p-3 rounded-2xl text-center transition flex flex-col items-center gap-1">
+                                <i class="fa-solid fa-xmark text-lg"></i>
+                                <span class="text-xs font-bold">Kali</span>
+                                <span class="text-[10px] opacity-75">Acak</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="operation" value="divide" class="peer sr-only">
+                            <div class="peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 bg-slate-50 border border-slate-200 hover:border-indigo-300 p-3 rounded-2xl text-center transition flex flex-col items-center gap-1">
+                                <i class="fa-solid fa-divide text-lg"></i>
+                                <span class="text-xs font-bold">Bagi</span>
+                                <span class="text-[10px] opacity-75">Pas & Bulat</span>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer col-span-2 sm:col-span-1">
+                            <input type="radio" name="operation" value="mixed" class="peer sr-only">
+                            <div class="peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 bg-slate-50 border border-slate-200 hover:border-indigo-300 p-3 rounded-2xl text-center transition flex flex-col items-center gap-1">
+                                <i class="fa-solid fa-shuffle text-lg"></i>
+                                <span class="text-xs font-bold">Campuran</span>
+                                <span class="text-[10px] opacity-75">Semua</span>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Input Mode -->
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-3">Tipe Soal</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="answerMode" value="mcq" class="peer sr-only" checked>
+                            <div class="peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-900 border border-slate-200 p-3.5 rounded-2xl transition flex items-center gap-3">
+                                <i class="fa-solid fa-list-check text-indigo-600 text-lg"></i>
+                                <div>
+                                    <div class="text-sm font-bold">Pilihan Ganda</div>
+                                    <div class="text-xs text-slate-500">Pilih dari 4 opsi jawaban</div>
+                                </div>
+                            </div>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="answerMode" value="direct" class="peer sr-only">
+                            <div class="peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-900 border border-slate-200 p-3.5 rounded-2xl transition flex items-center gap-3">
+                                <i class="fa-solid fa-keyboard text-indigo-600 text-lg"></i>
+                                <div>
+                                    <div class="text-sm font-bold">Ketik Jawaban</div>
+                                    <div class="text-xs text-slate-500">Isi hasil angka secara manual</div>
+                                </div>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Mode & Total Questions -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Jumlah Soal</label>
+                        <select id="questionCount" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="10">10 Soal</option>
+                            <option value="15" selected>15 Soal</option>
+                            <option value="20">20 Soal</option>
+                            <option value="30">30 Soal</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-2">Batas Waktu per Soal</label>
+                        <select id="timeLimit" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 font-semibold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="0">Tanpa Batas Waktu</option>
+                            <option value="15">15 Detik</option>
+                            <option value="30" selected>30 Detik</option>
+                            <option value="60">60 Detik</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-gradient-to-r from-indigo-600 to-brand-600 hover:from-indigo-700 hover:to-brand-700 text-white font-bold py-4 rounded-2xl shadow-lg shadow-indigo-200 transition transform active:scale-98 flex items-center justify-center gap-2 text-lg">
+                    <i class="fa-solid fa-play"></i> Mulai Kuis Sekarang
+                </button>
+            </form>
+        </div>
+
+        <div id="quizScreen" class="hidden flex-col gap-4 max-w-4xl mx-auto w-full">
+            <!-- Progress Bar & Question Info -->
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+                <div class="flex items-center gap-3 w-full sm:w-auto">
+                    <span id="questionProgressText" class="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1.5 rounded-xl border border-slate-200">
+                        Soal 1 / 10
+                    </span>
+                    <span id="operationBadge" class="text-xs font-bold bg-indigo-50 text-indigo-600 px-3 py-1.5 rounded-xl border border-indigo-100">
+                        Penjumlahan
+                    </span>
+                </div>
+
+                <!-- Timer Bar -->
+                <div id="timerContainer" class="w-full sm:w-64 flex items-center gap-3">
+                    <i class="fa-solid fa-clock text-slate-400 text-sm"></i>
+                    <div class="flex-1 bg-slate-100 h-3 rounded-full overflow-hidden border border-slate-200">
+                        <div id="timerBar" class="bg-amber-500 h-full w-full transition-all duration-1000"></div>
+                    </div>
+                    <span id="timerText" class="text-xs font-mono font-bold text-slate-600 min-w-[28px]">30s</span>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                <!-- Left/Main Question Card -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-100 flex flex-col justify-between min-h-[380px] relative overflow-hidden">
+                    
+                    <!-- Feedback Toast Overlay -->
+                    <div id="feedbackBanner" class="hidden absolute top-0 left-0 right-0 p-3 text-center text-sm font-bold z-10 transition-all duration-300">
+                        <span id="feedbackMessage"></span>
+                    </div>
+
+                    <div class="mt-4">
+                        <p class="text-xs font-semibold text-slate-400 uppercase tracking-widest mb-2">Berapakah Hasil Dari:</p>
+                        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-6 text-center my-4 relative">
+                            <span id="questionExpression" class="text-3xl sm:text-4xl font-extrabold text-slate-800 tracking-wide font-mono">
+                                45.230 + 12.890
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- MCQ Options -->
+                    <div id="mcqContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-3 my-2">
+                        <!-- Options generated dynamically -->
+                    </div>
+
+                    <!-- Direct Input Container -->
+                    <div id="directInputContainer" class="hidden flex-col gap-3 my-2">
+                        <div class="relative">
+                            <input type="text" id="directAnswerInput" placeholder="Ketik jawaban kamu di sini..." 
+                                class="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl px-5 py-4 text-xl font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-indigo-600 transition"
+                                autocomplete="off" inputmode="numeric">
+                            <button onclick="submitDirectAnswer()" class="absolute right-2 top-2 bottom-2 bg-indigo-600 hover:bg-indigo-700 text-white px-5 rounded-xl font-bold text-sm transition">
+                                Kirim
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Scratchpad Toggle Button for Mobile/Tablet -->
+                    <div class="pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                        <span>Butuh hitung cakar/buram?</span>
+                        <button onclick="toggleScratchpadModal()" class="text-indigo-600 hover:text-indigo-800 font-bold flex items-center gap-1.5 lg:hidden bg-indigo-50 px-3 py-1.5 rounded-xl">
+                            <i class="fa-solid fa-pen-to-square"></i> Buka Papan Coret
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right/Side Desktop Scratchpad Card -->
+                <div class="hidden lg:flex lg:col-span-5 bg-white rounded-3xl p-5 shadow-xl border border-slate-100 flex-col h-[380px]">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                            <i class="fa-solid fa-pen-nib text-indigo-600"></i> Papan Coretdraf
+                        </span>
+                        <div class="flex items-center gap-1">
+                            <button onclick="clearCanvas('desktopCanvas')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 px-2.5 py-1 rounded-lg font-semibold transition" title="Hapus Semua">
+                                <i class="fa-solid fa-trash-can"></i> Hapus
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex-1 bg-amber-50/40 rounded-2xl border-2 border-dashed border-amber-200/80 relative overflow-hidden canvas-container cursor-crosshair">
+                        <canvas id="desktopCanvas" class="w-full h-full block"></canvas>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Gunakan mouse/sentuhan untuk menghitung.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="scratchpadModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex-col justify-end sm:justify-center p-0 sm:p-4">
+            <div class="bg-white w-full sm:max-w-lg mx-auto rounded-t-3xl sm:rounded-3xl p-4 shadow-2xl flex flex-col h-[80vh] sm:h-[500px]">
+                <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                    <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-pen-to-square text-indigo-600"></i> Papan Coret-Coret
+                    </h3>
+                    <div class="flex items-center gap-2">
+                        <button onclick="clearCanvas('modalCanvas')" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-600 px-3 py-1.5 rounded-xl font-semibold transition">
+                            <i class="fa-solid fa-trash"></i> Bersihkan
+                        </button>
+                        <button onclick="toggleScratchpadModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                            <i class="fa-solid fa-xmark text-xl"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="flex-1 my-3 bg-amber-50/40 rounded-2xl border-2 border-dashed border-amber-200 relative overflow-hidden canvas-container">
+                    <canvas id="modalCanvas" class="w-full h-full block"></canvas>
+                </div>
+                <button onclick="toggleScratchpadModal()" class="w-full bg-slate-900 text-white font-bold py-3 rounded-2xl text-sm">
+                    Selesai & Kembali ke Kuis
+                </button>
+            </div>
+        </div>
+
+        <div id="resultScreen" class="hidden bg-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-100 max-w-2xl mx-auto w-full text-center my-auto">
+            <div class="w-20 h-20 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl shadow-inner">
+                <i class="fa-solid fa-trophy animate-bounce"></i>
+            </div>
+            
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900">Kuis Selesai!</h2>
+            <p class="text-slate-500 text-sm mt-1">Berikut adalah ringkasan performa kamu dalam kuis ini.</p>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-3 gap-3 my-6">
+                <div class="bg-slate-50 border border-slate-200 p-3.5 rounded-2xl">
+                    <div class="text-xs text-slate-500 font-semibold">Skor Akhir</div>
+                    <div id="finalScore" class="text-2xl sm:text-3xl font-black text-indigo-600 mt-0.5">0</div>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 p-3.5 rounded-2xl">
+                    <div class="text-xs text-slate-500 font-semibold">Akurasi</div>
+                    <div id="finalAccuracy" class="text-2xl sm:text-3xl font-black text-emerald-600 mt-0.5">0%</div>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 p-3.5 rounded-2xl">
+                    <div class="text-xs text-slate-500 font-semibold">Max Streak</div>
+                    <div id="finalStreak" class="text-2xl sm:text-3xl font-black text-amber-500 mt-0.5">0</div>
+                </div>
+            </div>
+
+            <!-- Detailed Answer Review List -->
+            <div class="text-left mb-6">
+                <h3 class="text-sm font-bold text-slate-700 mb-3 flex items-center justify-between">
+                    <span>Evaluasi Jawaban</span>
+                    <span id="reviewCountText" class="text-xs text-slate-500 font-normal"></span>
+                </h3>
+                <div id="reviewList" class="max-h-56 overflow-y-auto space-y-2 pr-1">
+                    <!-- Dynamic review items -->
+                </div>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button onclick="restartQuiz()" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-2xl shadow-md transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-rotate-right"></i> Coba Lagi
+                </button>
+                <button onclick="showSetup()" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3.5 rounded-2xl transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-sliders"></i> Ubah Pengaturan
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-4 text-xs text-slate-400 border-t border-slate-200 bg-white">
+        <p>Kuis Matematika Interaktif &copy; 2026 - Latihan Berhitung Asyik & Mudah</p>
+    </footer>
+
+    <script>
+        // State variables
+        let quizConfig = {
+            operation: 'add',
+            answerMode: 'mcq',
+            totalQuestions: 15,
+            timeLimit: 30
+        };
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let streak = 0;
+        let maxStreak = 0;
+        let questions = [];
+        let quizAnswers = [];
+        let timerInterval = null;
+        let timeLeft = 0;
+        let soundEnabled = true;
+
+        // Audio Synthesizer (Web Audio API)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            const now = audioCtx.currentTime;
+
+            if (type === 'correct') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.15); // A5
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now); // A3
+                osc.frequency.setValueAtTime(164.81, now + 0.1); // E3
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'win') {
+                // Fanfare notes
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const o = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    o.connect(g);
+                    g.connect(audioCtx.destination);
+                    o.frequency.setValueAtTime(freq, now + (idx * 0.1));
+                    g.gain.setValueAtTime(0.15, now + (idx * 0.1));
+                    g.gain.exponentialRampToValueAtTime(0.01, now + (idx * 0.1) + 0.2);
+                    o.start(now + (idx * 0.1));
+                    o.stop(now + (idx * 0.1) + 0.25);
+                });
+            }
+        }
+
+        // Sound Toggle
+        document.getElementById('toggleSoundBtn').addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('soundIcon');
+            icon.className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark text-slate-400';
+        });
+
+        // Helper: Format Indonesian Numbers
+        function formatNumber(num) {
+            return num.toLocaleString('id-ID');
+        }
+
+        // Helper: Random Integer Range
+        function getRandomInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function generateQuestions() {
+            questions = [];
+            const ops = ['add', 'subtract', 'multiply', 'divide'];
+
+            for (let i = 0; i < quizConfig.totalQuestions; i++) {
+                let currentOp = quizConfig.operation;
+                if (currentOp === 'mixed') {
+                    currentOp = ops[Math.floor(Math.random() * ops.length)];
+                }
+
+                let num1, num2, answer, symbol, label;
+
+                switch (currentOp) {
+                    case 'add':
+                        // Sum up to 100,000
+                        num1 = getRandomInt(1000, 95000);
+                        num2 = getRandomInt(1000, 100000 - num1);
+                        answer = num1 + num2;
+                        symbol = '+';
+                        label = 'Penjumlahan';
+                        break;
+
+                    case 'subtract':
+                        // Minuend up to 100,000
+                        num1 = getRandomInt(5000, 100000);
+                        num2 = getRandomInt(1000, num1);
+                        answer = num1 - num2;
+                        symbol = '-';
+                        label = 'Pengurangan';
+                        break;
+
+                    case 'multiply':
+                        // Random multi-digit multiplication
+                        num1 = getRandomInt(12, 450);
+                        num2 = getRandomInt(3, 99);
+                        answer = num1 * num2;
+                        symbol = '×';
+                        label = 'Perkalian';
+                        break;
+
+                    case 'divide':
+                        // Exact integer division
+                        num2 = getRandomInt(3, 45); // Divisor
+                        answer = getRandomInt(12, 500); // Quotient
+                        num1 = num2 * answer; // Dividend
+                        symbol = '÷';
+                        label = 'Pembagian';
+                        break;
+                }
+
+                // Generate Distractors for MCQ
+                const options = generateOptions(answer);
+
+                questions.push({
+                    num1,
+                    num2,
+                    answer,
+                    symbol,
+                    label,
+                    options,
+                    expression: `${formatNumber(num1)} ${symbol} ${formatNumber(num2)}`
+                });
+            }
+        }
+
+        function generateOptions(correctAnswer) {
+            const opts = new Set();
+            opts.add(correctAnswer);
+
+            while (opts.size < 4) {
+                // Generate believable distractors
+                const delta = getRandomInt(1, 10) * (Math.random() < 0.5 ? 1 : -1) * (correctAnswer > 100 ? 10 : 1);
+                const fake = correctAnswer + delta;
+                if (fake > 0 && fake !== correctAnswer) {
+                    opts.add(fake);
+                } else {
+                    opts.add(correctAnswer + getRandomInt(1, 50));
+                }
+            }
+
+            // Shuffle
+            return Array.from(opts).sort(() => Math.random() - 0.5);
+        }
+
+        function startQuiz() {
+            const form = document.getElementById('quizConfigForm');
+            quizConfig.operation = form.querySelector('input[name="operation"]:checked').value;
+            quizConfig.answerMode = form.querySelector('input[name="answerMode"]:checked').value;
+            quizConfig.totalQuestions = parseInt(document.getElementById('questionCount').value);
+            quizConfig.timeLimit = parseInt(document.getElementById('timeLimit').value);
+
+            currentQuestionIndex = 0;
+            score = 0;
+            streak = 0;
+            maxStreak = 0;
+            quizAnswers = [];
+
+            generateQuestions();
+
+            document.getElementById('setupScreen').classList.add('hidden');
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('quizScreen').classList.remove('hidden');
+            document.getElementById('quizScreen').classList.add('flex');
+
+            updateStatsDisplay();
+            renderQuestion();
+            initCanvases();
+        }
+
+        function renderQuestion() {
+            if (currentQuestionIndex >= questions.length) {
+                endQuiz();
+                return;
+            }
+
+            const q = questions[currentQuestionIndex];
+
+            // Progress text
+            document.getElementById('questionProgressText').innerText = `Soal ${currentQuestionIndex + 1} / ${questions.length}`;
+            document.getElementById('operationBadge').innerText = q.label;
+            document.getElementById('questionExpression').innerText = `${q.expression} = ?`;
+
+            // Reset UI state
+            hideFeedback();
+            clearCanvas('desktopCanvas');
+            clearCanvas('modalCanvas');
+
+            // Render Answer Controls
+            const mcqBox = document.getElementById('mcqContainer');
+            const directBox = document.getElementById('directInputContainer');
+
+            if (quizConfig.answerMode === 'mcq') {
+                mcqBox.classList.remove('hidden');
+                directBox.classList.add('hidden');
+                mcqBox.innerHTML = '';
+
+                q.options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'bg-slate-50 hover:bg-indigo-50 border-2 border-slate-200 hover:border-indigo-400 p-4 rounded-2xl font-bold text-lg text-slate-800 transition transform active:scale-95 text-center shadow-sm';
+                    btn.innerText = formatNumber(opt);
+                    btn.onclick = () => checkAnswer(opt);
+                    mcqBox.appendChild(btn);
+                });
+            } else {
+                mcqBox.classList.add('hidden');
+                directBox.classList.remove('hidden');
+                const input = document.getElementById('directAnswerInput');
+                input.value = '';
+                input.focus();
+            }
+
+            // Start Timer if enabled
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            const timerContainer = document.getElementById('timerContainer');
+
+            if (quizConfig.timeLimit <= 0) {
+                timerContainer.classList.add('hidden');
+                return;
+            }
+
+            timerContainer.classList.remove('hidden');
+            timeLeft = quizConfig.timeLimit;
+            const timerBar = document.getElementById('timerBar');
+            const timerText = document.getElementById('timerText');
+
+            timerBar.style.width = '100%';
+            timerBar.className = 'bg-amber-500 h-full w-full transition-all duration-1000';
+            timerText.innerText = `${timeLeft}s`;
+
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                timerText.innerText = `${timeLeft}s`;
+                const percentage = (timeLeft / quizConfig.timeLimit) * 100;
+                timerBar.style.width = `${percentage}%`;
+
+                if (timeLeft <= 5) {
+                    timerBar.className = 'bg-rose-500 h-full w-full transition-all duration-1000';
+                }
+
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    checkAnswer(null, true); // Timeout
+                }
+            }, 1000);
+        }
+
+        function submitDirectAnswer() {
+            const input = document.getElementById('directAnswerInput');
+            if (!input.value.trim()) return;
+
+            // Remove dots or commas for raw number evaluation
+            const cleanedVal = input.value.replace(/\./g, '').replace(/,/g, '');
+            const parsedVal = parseInt(cleanedVal, 10);
+
+            if (isNaN(parsedVal)) return;
+            checkAnswer(parsedVal);
+        }
+
+        // Enable ENTER key submission on input
+        document.getElementById('directAnswerInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                submitDirectAnswer();
+            }
+        });
+
+        function checkAnswer(userAns, isTimeout = false) {
+            clearInterval(timerInterval);
+            const q = questions[currentQuestionIndex];
+            const isCorrect = !isTimeout && userAns === q.answer;
+
+            // Record history
+            quizAnswers.push({
+                question: q.expression,
+                userAnswer: isTimeout ? 'Kehabisan Waktu' : (userAns !== null ? formatNumber(userAns) : '-'),
+                correctAnswer: formatNumber(q.answer),
+                isCorrect: isCorrect
+            });
+
+            if (isCorrect) {
+                streak++;
+                if (streak > maxStreak) maxStreak = streak;
+                const bonus = Math.max(10, timeLeft * 2);
+                score += 100 + bonus;
+                playSound('correct');
+                showFeedback(true, `Benar! +${100 + bonus} Poin`);
+            } else {
+                streak = 0;
+                playSound('wrong');
+                const msg = isTimeout ? `Waktu Habis! Jawaban: ${formatNumber(q.answer)}` : `Kurang Tepat! Jawaban: ${formatNumber(q.answer)}`;
+                showFeedback(false, msg);
+            }
+
+            updateStatsDisplay();
+
+            // Disable buttons temporarily during feedback
+            const mcqBtns = document.querySelectorAll('#mcqContainer button');
+            mcqBtns.forEach(b => b.disabled = true);
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                renderQuestion();
+            }, 1400);
+        }
+
+        function showFeedback(isCorrect, message) {
+            const banner = document.getElementById('feedbackBanner');
+            const msgSpan = document.getElementById('feedbackMessage');
+
+            banner.classList.remove('hidden', 'bg-emerald-500', 'bg-rose-500', 'text-white');
+            if (isCorrect) {
+                banner.classList.add('bg-emerald-500', 'text-white');
+            } else {
+                banner.classList.add('bg-rose-500', 'text-white');
+            }
+
+            msgSpan.innerText = message;
+        }
+
+        function hideFeedback() {
+            document.getElementById('feedbackBanner').classList.add('hidden');
+        }
+
+        function updateStatsDisplay() {
+            document.getElementById('scoreDisplay').innerText = formatNumber(score);
+            document.getElementById('streakCount').innerText = streak;
+        }
+
+        function endQuiz() {
+            clearInterval(timerInterval);
+            playSound('win');
+
+            document.getElementById('quizScreen').classList.add('hidden');
+            document.getElementById('quizScreen').classList.remove('flex');
+            document.getElementById('resultScreen').classList.remove('hidden');
+
+            const correctCount = quizAnswers.filter(a => a.isCorrect).length;
+            const accuracy = Math.round((correctCount / questions.length) * 100);
+
+            document.getElementById('finalScore').innerText = formatNumber(score);
+            document.getElementById('finalAccuracy').innerText = `${accuracy}%`;
+            document.getElementById('finalStreak').innerText = maxStreak;
+            document.getElementById('reviewCountText').innerText = `${correctCount} dari ${questions.length} benar`;
+
+            // Populate Review List
+            const reviewList = document.getElementById('reviewList');
+            reviewList.innerHTML = '';
+
+            quizAnswers.forEach((item, idx) => {
+                const div = document.createElement('div');
+                div.className = `p-3 rounded-xl border flex items-center justify-between text-xs ${
+                    item.isCorrect ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'
+                }`;
+
+                div.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <i class="fa-solid ${item.isCorrect ? 'fa-circle-check text-emerald-600' : 'fa-circle-xmark text-rose-600'} text-base"></i>
+                        <div>
+                            <span class="font-bold">${idx + 1}. ${item.question}</span>
+                            <div class="text-[11px] opacity-80">Jawaban Kamu: <span class="font-semibold">${item.userAnswer}</span></div>
+                        </div>
+                    </div>
+                    ${!item.isCorrect ? `<div class="text-right font-bold text-rose-700">Seharusnya: ${item.correctAnswer}</div>` : ''}
+                `;
+                reviewList.appendChild(div);
+            });
+
+            // Trigger Confetti for good performance
+            if (accuracy >= 70 && typeof confetti === 'function') {
+                confetti({
+                    particleCount: 100,
+                    spread: 70,
+                    origin: { y: 0.6 }
+                });
+            }
+        }
+
+        function restartQuiz() {
+            startQuiz();
+        }
+
+        function showSetup() {
+            document.getElementById('resultScreen').classList.add('hidden');
+            document.getElementById('quizScreen').classList.add('hidden');
+            document.getElementById('setupScreen').classList.remove('hidden');
+        }
+
+        function initCanvases() {
+            setupCanvas('desktopCanvas');
+            setupCanvas('modalCanvas');
+        }
+
+        function setupCanvas(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const parent = canvas.parentElement;
+
+            // Resize canvas to parent bounding box
+            canvas.width = parent.clientWidth;
+            canvas.height = parent.clientHeight;
+
+            const ctx = canvas.getContext('2d');
+            ctx.lineWidth = 3;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = '#334155'; // Slate-700
+
+            let isDrawing = false;
+            let lastX = 0;
+            let lastY = 0;
+
+            function getPos(e) {
+                const rect = canvas.getBoundingClientRect();
+                const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+                const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+                return {
+                    x: clientX - rect.left,
+                    y: clientY - rect.top
+                };
+            }
+
+            function startDraw(e) {
+                isDrawing = true;
+                const pos = getPos(e);
+                lastX = pos.x;
+                lastY = pos.y;
+            }
+
+            function draw(e) {
+                if (!isDrawing) return;
+                e.preventDefault();
+                const pos = getPos(e);
+
+                ctx.beginPath();
+                ctx.moveTo(lastX, lastY);
+                ctx.lineTo(pos.x, pos.y);
+                ctx.stroke();
+
+                lastX = pos.x;
+                lastY = pos.y;
+            }
+
+            function stopDraw() {
+                isDrawing = false;
+            }
+
+            // Mouse Events
+            canvas.onmousedown = startDraw;
+            canvas.onmousemove = draw;
+            canvas.onmouseup = stopDraw;
+            canvas.onmouseleave = stopDraw;
+
+            // Touch Events
+            canvas.ontouchstart = startDraw;
+            canvas.ontouchmove = draw;
+            canvas.ontouchend = stopDraw;
+        }
+
+        function clearCanvas(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function toggleScratchpadModal() {
+            const modal = document.getElementById('scratchpadModal');
+            modal.classList.toggle('hidden');
+            modal.classList.toggle('flex');
+
+            if (!modal.classList.contains('hidden')) {
+                setTimeout(() => setupCanvas('modalCanvas'), 50);
+            }
+        }
+
+        // Resize Canvas on Window Resize
+        window.addEventListener('resize', () => {
+            if (!document.getElementById('quizScreen').classList.contains('hidden')) {
+                setupCanvas('desktopCanvas');
+                setupCanvas('modalCanvas');
+            }
+        });
+    </script>
+</body>
+</html>
